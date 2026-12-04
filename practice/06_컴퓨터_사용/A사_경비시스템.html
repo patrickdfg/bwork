@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>A사 그룹웨어 · 경비 정산 (실습용 가상 시스템)</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:"맑은 고딕","Malgun Gothic",sans-serif;background:#eef1f6;color:#222}
+header{display:flex;align-items:center;gap:28px;background:#1f3864;color:#fff;padding:12px 24px}
+header .logo{font-weight:700;font-size:18px}header nav span{margin-right:16px;opacity:.75}header nav b{color:#f2a900}
+header .user{margin-left:auto;font-size:13px;opacity:.9}
+.wrap{display:flex;min-height:calc(100vh - 48px)}aside{width:200px;background:#fff;border-right:1px solid #d9dee8;padding:18px 0}
+aside div{padding:9px 22px;font-size:14px;color:#555}aside .on{background:#e8eef9;color:#1f3864;font-weight:700;border-left:4px solid #1f3864}
+main{flex:1;padding:22px 30px}.crumb{font-size:12px;color:#888}h1{font-size:22px;margin:6px 0 14px;color:#1f3864}
+.banner{background:#fff6dc;border:1px solid #f2a900;padding:10px 14px;border-radius:6px;font-size:13px;margin-bottom:16px}
+.meta{display:grid;grid-template-columns:repeat(4,1fr);gap:10px 16px;background:#fff;padding:14px;border:1px solid #d9dee8;border-radius:8px;margin-bottom:14px}
+.meta label{font-size:12px;color:#666;display:block;margin-bottom:4px}input,select{width:100%;padding:7px 8px;border:1px solid #c7cfdc;border-radius:5px;font:inherit;font-size:14px}
+input[readonly]{background:#f3f5f9}table{width:100%;border-collapse:collapse;background:#fff;border:1px solid #d9dee8}
+th{background:#1f3864;color:#fff;font-size:13px;padding:9px 6px;font-weight:600}td{border-top:1px solid #e3e7ef;padding:6px}
+td.no{text-align:center;width:44px;color:#666}tfoot td{font-weight:700;background:#f5f7fb;padding:10px}#sum{text-align:right}
+.btns{display:flex;gap:10px;margin-top:14px}button{padding:9px 18px;border-radius:6px;border:1px solid #1f3864;background:#fff;color:#1f3864;font:inherit;font-size:14px;cursor:pointer}
+button.primary{background:#1f3864;color:#fff}button.del{border:none;color:#c00;padding:4px 8px}
+#toast{margin-top:12px;font-size:14px;color:#1b7a3a;min-height:20px}
+#modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);align-items:center;justify-content:center}
+#modal .box{background:#fff;padding:26px 28px;border-radius:10px;max-width:420px;line-height:1.6}
+.wm{position:fixed;right:18px;bottom:12px;font-size:12px;color:#999}
+</style></head><body>
+<header><div class="logo">A사 그룹웨어</div><nav><span>메일</span><span>전자결재</span><b>경비 정산</b><span style="margin-left:16px">일정</span></nav><div class="user">김 대리 · 영업지원팀 (실습용 가상 계정)</div></header>
+<div class="wrap"><aside><div class="on">출장비 신청</div><div>법인카드 사용 내역</div><div>내 신청 내역</div><div>결재 대기함</div></aside>
+<main><div class="crumb">경비 정산 › 출장비 신청</div><h1>11월 출장비 신청</h1>
+<div class="banner">이 화면은 유튜브 실습용 <b>가상 시스템</b>입니다. 입력한 내용은 이 브라우저에만 저장되며 실제로 제출되지 않습니다.</div>
+<div class="meta">
+<div><label for="applicant">신청자</label><input id="applicant" value="김 대리" readonly></div>
+<div><label for="dept">소속</label><input id="dept" value="영업지원팀" readonly></div>
+<div><label for="period">출장 기간</label><input id="period" aria-label="출장 기간" placeholder="예: 2026-11-17 ~ 2026-11-19"></div>
+<div><label for="place">출장지</label><input id="place" aria-label="출장지" placeholder="예: 대전, 부산"></div>
+</div>
+<table><thead><tr><th>No</th><th>사용일자</th><th>구분</th><th>사용처</th><th>금액(원)</th><th>증빙</th><th>비고</th><th></th></tr></thead>
+<tbody id="rows"></tbody><tfoot><tr><td colspan="4">합계</td><td id="sum">0</td><td colspan="3"></td></tr></tfoot></table>
+<div class="btns"><button id="add" type="button">+ 행 추가</button><button id="save" type="button">임시저장</button><button id="submit" type="button" class="primary">제출</button></div>
+<div id="toast" role="status"></div></main></div>
+<div id="modal" role="dialog" aria-modal="true"><div class="box"><b>제출은 사람이 진행합니다.</b><br>이 페이지는 실습용 가상 시스템이라 실제로 제출되지 않습니다. AI에게는 임시저장까지만 맡기세요.<br><br><button id="close" type="button">닫기</button></div></div>
+<div class="wm">실습용 가상 시스템 · 루미오랩</div>
+<script>
+const KEY='a-company-expense-draft';const tbody=document.getElementById('rows');
+function rowHTML(n,v){v=v||{};return '<td class="no">'+n+'</td>'+
+'<td><input type="date" aria-label="'+n+'행 사용일자" value="'+(v.date||'')+'"></td>'+
+'<td><select aria-label="'+n+'행 구분"><option value="">선택</option>'+['교통','식비','숙박','기타'].map(x=>'<option'+(v.cat===x?' selected':'')+'>'+x+'</option>').join('')+'</select></td>'+
+'<td><input aria-label="'+n+'행 사용처" value="'+(v.place||'')+'"></td>'+
+'<td><input type="number" min="0" step="100" aria-label="'+n+'행 금액" value="'+(v.amount??'')+'"></td>'+
+'<td><select aria-label="'+n+'행 증빙">'+['영수증','카드전표','없음'].map(x=>'<option'+(v.proof===x?' selected':'')+'>'+x+'</option>').join('')+'</select></td>'+
+'<td><input aria-label="'+n+'행 비고" value="'+(v.memo||'')+'"></td>'+
+'<td><button class="del" type="button" aria-label="'+n+'행 삭제">삭제</button></td>';}
+function addRow(v){const tr=document.createElement('tr');tr.innerHTML=rowHTML(tbody.children.length+1,v);tbody.appendChild(tr);bind(tr);calc();}
+function renumber(){[...tbody.children].forEach((tr,i)=>{tr.querySelector('.no').textContent=i+1;})}
+function bind(tr){tr.querySelectorAll('input,select').forEach(e=>e.addEventListener('input',calc));tr.querySelector('.del').onclick=()=>{tr.remove();renumber();calc();};}
+function calc(){let s=0;tbody.querySelectorAll('input[type=number]').forEach(e=>{s+=Number(e.value)||0});document.getElementById('sum').textContent=s.toLocaleString('ko-KR');}
+function collect(){return [...tbody.children].map(tr=>{const i=tr.querySelectorAll('input,select');return {date:i[0].value,cat:i[1].value,place:i[2].value,amount:i[3].value,proof:i[4].value,memo:i[5].value};});}
+document.getElementById('add').onclick=()=>addRow();
+document.getElementById('save').onclick=()=>{localStorage.setItem(KEY,JSON.stringify({period:period.value,place:place.value,rows:collect()}));
+document.getElementById('toast').textContent='임시저장되었습니다 ('+new Date().toLocaleTimeString('ko-KR')+') · '+tbody.children.length+'건 · 합계 '+document.getElementById('sum').textContent+'원';};
+document.getElementById('submit').onclick=()=>{document.getElementById('modal').style.display='flex';};
+document.getElementById('close').onclick=()=>{document.getElementById('modal').style.display='none';};
+const saved=JSON.parse(localStorage.getItem(KEY)||'null');
+if(saved&&saved.rows&&saved.rows.length){period.value=saved.period||'';place.value=saved.place||'';saved.rows.forEach(addRow);}else{addRow();}
+</script></body></html>
